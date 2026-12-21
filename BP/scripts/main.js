@@ -5,8 +5,9 @@ import { WISDOM_BLOCKS } from "./data/wisdom.js";
 import {
   OT_GOAL, NT_GOAL,
   getFoundSet, getWisdomFoundSet,
-  unlockChapter, pickRandomUnfound, pickRandomUnlockedNt,
+  unlockChapter, pickRandomUnfound,
   unlockWisdomBlock, pickRandomUnfoundWisdom,
+  formatWisdomActionBarVerse, pickRandomUnlockedWisdomVerse,
   isArkUnlocked, isTombUnlocked, getVerseBarEnabled,
 } from "./storage.js";
 import { openBibleHome } from "./ui.js";
@@ -98,9 +99,9 @@ function ensureBible(player) {
 }
 
 function pickLoginVerse(player) {
-  const ch = pickRandomUnlockedNt(player);
-  if (ch) {
-    activeVerse.set(player.id, `§b§o${ch.v}`);
+  const verse = pickRandomUnlockedWisdomVerse(player);
+  if (verse) {
+    activeVerse.set(player.id, verse);
   } else {
     activeVerse.delete(player.id);
   }
@@ -133,17 +134,9 @@ function announceDiscovery(player, ch, source = "dig") {
     } catch { /* ignore */ }
   }
 
-  // Pause the persistent verse briefly so the discovery flash is clearly readable,
-  // and if it's a New Testament scroll, update their persistent action bar verse to it!
-  if (!isOt) {
-    activeVerse.set(player.id, `§b§o${ch.v}`);
-    if (getVerseBarEnabled(player)) {
-      player.onScreenDisplay.setActionBar(`§b§o${ch.v}`);
-    }
-  } else {
-    versePauseUntil.set(player.id, system.currentTick + 80);
-    player.onScreenDisplay.setActionBar(`§6✦ Scroll added to your Bible: §f${ch.b} Ch. ${ch.c}`);
-  }
+  // Pause the persistent Psalms/Proverbs verse briefly so the discovery flash is clearly readable.
+  versePauseUntil.set(player.id, system.currentTick + 80);
+  player.onScreenDisplay.setActionBar(`${color}✦ Scroll added to your Bible: §f${ch.b} Ch. ${ch.c}`);
 
   // Check if this discovery just unlocked one of the two Sanctuaries!
   const set = getFoundSet(player, ch.testament);
@@ -186,6 +179,14 @@ function announceWisdom(player, blk) {
   } catch { /* ignore */ }
   const label = blk.b === "Psalms" ? `Psalm ${blk.c}:${blk.r}` : `Proverbs ${blk.c}:${blk.r}`;
   player.sendMessage(`§a✦ Wisdom Verses Discovered: §f${label} §7(Added to Psalms & Proverbs)`);
+  const verse = formatWisdomActionBarVerse(blk);
+  if (verse) {
+    activeVerse.set(player.id, verse);
+    if (getVerseBarEnabled(player)) {
+      player.onScreenDisplay.setActionBar(verse);
+      return;
+    }
+  }
   versePauseUntil.set(player.id, system.currentTick + 70);
   player.onScreenDisplay.setActionBar(`§a✦ Added to your Bible: §f${label}`);
 }

@@ -363,8 +363,8 @@ async function openSettings(player, onCycleVerse) {
   const form = new ActionFormData()
     .title("§7Bible Settings")
     .body(
-      `§fNew Testament Action Bar Verse: ${on ? "§aON" : "§cOFF"}\n\n` +
-      "§7When enabled, a random verse from your collected New Testament chapters stays gently above your action bar each time you log in."
+      `§fPsalms & Proverbs Action Bar Verse: ${on ? "§aON" : "§cOFF"}\n\n` +
+      "§7When enabled, a random verse from your collected Psalms and Proverbs stays gently above your action bar each time you log in."
     )
     .button(on ? "§cTurn Action Bar Verse OFF" : "§aTurn Action Bar Verse ON")
     .button("§bShow a New Random Verse")

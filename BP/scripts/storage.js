@@ -176,3 +176,25 @@ export function pickRandomUnfoundWisdom(player) {
   if (!missing.length) return null;
   return missing[Math.floor(Math.random() * missing.length)];
 }
+
+/** Format a single concise verse from a Psalms/Proverbs block for the action bar. */
+export function formatWisdomActionBarVerse(blk) {
+  if (!blk || !blk.t) return null;
+  const lines = blk.t.split("\n").filter(Boolean);
+  if (!lines.length) return null;
+  const line = lines[Math.floor(Math.random() * lines.length)].replace(/§./g, "").trim();
+  const m = /^(\d+)\s+(.+)$/.exec(line);
+  const vNum = m ? m[1] : blk.r;
+  let txt = m ? m[2] : line;
+  if (txt.length > 135) txt = `${txt.slice(0, 132).trimEnd()}...`;
+  const book = blk.b === "Psalms" ? "Psalm" : "Proverbs";
+  return `§a§o${txt} - ${book} ${blk.c}:${vNum}`;
+}
+
+/** Pick a random unlocked Psalms or Proverbs verse for the persistent login action bar. */
+export function pickRandomUnlockedWisdomVerse(player) {
+  const found = [...getWisdomFoundSet(player)];
+  if (!found.length) return null;
+  const blk = WISDOM_BLOCKS[found[Math.floor(Math.random() * found.length)]];
+  return formatWisdomActionBarVerse(blk);
+}
