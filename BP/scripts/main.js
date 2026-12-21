@@ -9,8 +9,9 @@ import {
   unlockWisdomBlock, pickRandomUnfoundWisdom,
   formatWisdomActionBarVerse, pickRandomUnlockedWisdomVerse,
   isArkUnlocked, isTombUnlocked, getVerseBarEnabled,
+  getPinnedVerse, hasSeenIntro, markIntroSeen,
 } from "./storage.js";
-import { openBibleHome } from "./ui.js";
+import { openBibleHome, openPrologue } from "./ui.js";
 import { isProtectedBlock, startSanctuaryAmbience } from "./sanctuaries.js";
 import { HISTORIAN_TAG, openHistorianDialog, spawnHistorianNear, startHistorianLoop } from "./historians.js";
 
@@ -98,8 +99,13 @@ function ensureBible(player) {
   inv.addItem(bible);
 }
 
-function pickLoginVerse(player) {
-  const verse = pickRandomUnlockedWisdomVerse(player);
+function pickLoginVerse(player, explicitVerse = undefined) {
+  if (explicitVerse) {
+    activeVerse.set(player.id, explicitVerse);
+    return;
+  }
+  const pinned = explicitVerse === null ? null : getPinnedVerse(player);
+  const verse = pinned || pickRandomUnlockedWisdomVerse(player);
   if (verse) {
     activeVerse.set(player.id, verse);
   } else {
@@ -158,6 +164,14 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
   ensureBible(player);
   if (initialSpawn) {
     pickLoginVerse(player);
+    if (!hasSeenIntro(player)) {
+      markIntroSeen(player);
+      system.runTimeout(() => {
+        try {
+          if (player.isValid) openPrologue(player);
+        } catch { /* ignore */ }
+      }, 60);
+    }
   }
 });
 
@@ -170,7 +184,7 @@ world.afterEvents.playerLeave.subscribe((ev) => {
 world.afterEvents.itemUse.subscribe((ev) => {
   const { source: player, itemStack } = ev;
   if (!itemStack || itemStack.typeId !== BIBLE_ID) return;
-  openBibleHome(player, (p) => pickLoginVerse(p));
+  openBibleHome(player, (p, v) => pickLoginVerse(p, v));
 });
 
 function announceWisdom(player, blk) {

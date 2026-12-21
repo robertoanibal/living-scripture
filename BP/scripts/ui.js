@@ -7,6 +7,8 @@ import {
   OT_GOAL, NT_GOAL, getFoundSet, getWisdomFoundSet,
   isArkUnlocked, isTombUnlocked,
   getVerseBarEnabled, setVerseBarEnabled,
+  getPinnedVerse, setPinnedVerse,
+  formatWisdomActionBarVerse, wisdomPreviewText,
 } from "./storage.js";
 import { isInSanctuary, teleportToSanctuary, teleportHome } from "./sanctuaries.js";
 
@@ -47,6 +49,21 @@ function mysteryHint(foundCount, goal) {
   if (ratio < 0.50) return "§e✦ §fDistant lines are slowly taking shape...";
   if (ratio < 0.75) return "§6✦ §fA hidden path grows clearer with every page...";
   return "§6✦ §eSomething extraordinary is nearly revealed...";
+}
+
+/** Atmospheric, spoiler-free prologue shown on first login (and replayable in Settings). */
+export async function openPrologue(player) {
+  const div = "§8§m------------------------§r";
+  const form = new ActionFormData()
+    .title("§6§l✦ Living Scripture ✦")
+    .body(
+      `§e§lThe Scattered Scrolls§r\n${div}\n\n` +
+      "§6§lL§r§fong ago, the great Scriptures were scattered across the earth — buried beneath stone and sand, carried on the winds, and remembered only in fragments.\n\n" +
+      "§fIn your inventory rests a leather-bound §6Holy Bible§f, bound to you forever. As you dig, mine, and explore the world, ancient scrolls and verses of wisdom will resurface and restore its pages.\n\n" +
+      "§fKeep watch under the open sky for §eWandering Historians§f — rare travelers who carry stories the earth alone cannot yield. And as your Bible grows, study its §eSacred Map§f... for the restored pages point toward places long hidden from the world."
+    )
+    .button("§aBegin Your Journey");
+  await form.show(player);
 }
 
 export async function openBibleHome(player, onCycleVerse) {
@@ -269,7 +286,10 @@ async function openWisdomChapterList(player, bookName, chMap, onCycleVerse) {
     .body(`§7${bookName} chapters you have begun to assemble:`);
 
   for (const n of nums) {
-    form.button(bookName === "Psalms" ? `§fPsalm ${n}` : `§fProverbs ${n}`);
+    const blocks = chMap.get(n) || [];
+    const preview = wisdomPreviewText(blocks[0], 42);
+    const title = bookName === "Psalms" ? `§fPsalm ${n}` : `§fProverbs ${n}`;
+    form.button(`${title}\n§7${preview}`, "textures/items/scripture_wisdom");
   }
   form.button("§7← Back");
 
@@ -302,6 +322,8 @@ async function openWisdomReader(player, bookName, chMap, chNum, pageIdx, onCycle
     form.button("§7← Previous Page");
     actions.push("prev");
   }
+  form.button("§aPin Verse to Action Bar", "textures/items/scripture_wisdom");
+  actions.push("pin");
   form.button("§7← Back to Chapters");
   actions.push("back");
 
@@ -310,6 +332,16 @@ async function openWisdomReader(player, bookName, chMap, chNum, pageIdx, onCycle
   const act = actions[res.selection];
   if (act === "next") return openWisdomReader(player, bookName, chMap, chNum, page + 1, onCycleVerse);
   if (act === "prev") return openWisdomReader(player, bookName, chMap, chNum, page - 1, onCycleVerse);
+  if (act === "pin") {
+    const formatted = formatWisdomActionBarVerse(blocks[0], 0);
+    if (formatted) {
+      setPinnedVerse(player, formatted);
+      setVerseBarEnabled(player, true);
+      if (onCycleVerse) onCycleVerse(player, formatted);
+      player.sendMessage(`§a✦ Pinned ${bookName === "Psalms" ? "Psalm" : "Proverbs"} ${chNum} to your action bar.`);
+    }
+    return openWisdomReader(player, bookName, chMap, chNum, page, onCycleVerse);
+  }
   return openWisdomChapterList(player, bookName, chMap, onCycleVerse);
 }
 
@@ -360,16 +392,66 @@ async function openSacredMap(player, onCycleVerse) {
   if (pick === "back") return openBibleHome(player, onCycleVerse);
 }
 
+async function openChooseVerse(player, onCycleVerse) {
+  const found = getWisdomFoundSet(player);
+  const collected = [];
+  for (const blk of WISDOM_BLOCKS) {
+    if (found.has(blk.i)) collected.push(blk);
+  }
+  const form = new ActionFormData().title("§aChoose Action Bar Verse");
+  if (!collected.length) {
+    form
+      .body("§7You haven't uncovered any Psalms or Proverbs yet. Dig through the earth to collect your first wisdom verses!")
+      .button("§7← Back");
+    const res = await form.show(player);
+    if (!res.canceled) return openSettings(player, onCycleVerse);
+    return;
+  }
+
+  form.body("§7Pick a verse to pin above your action bar, or switch back to a random verse on every login:");
+  form.button("§bRandom Verse on Login\n§8Cycle automatically each session");
+  const shown = collected.slice(0, 40);
+  for (const blk of shown) {
+    const label = blk.b === "Psalms" ? `Psalm ${blk.c}:${blk.r}` : `Proverbs ${blk.c}:${blk.r}`;
+    form.button(`§f${label}\n§7${wisdomPreviewText(blk, 42)}`, "textures/items/scripture_wisdom");
+  }
+  form.button("§7← Back");
+
+  const res = await form.show(player);
+  if (res.canceled) return;
+  if (res.selection === 0) {
+    setPinnedVerse(player, null);
+    if (onCycleVerse) onCycleVerse(player, null);
+    player.sendMessage("§b✦ Action bar set to a random Psalm or Proverb on every login.");
+    return openSettings(player, onCycleVerse);
+  }
+  if (res.selection <= shown.length) {
+    const blk = shown[res.selection - 1];
+    const formatted = formatWisdomActionBarVerse(blk, 0);
+    setPinnedVerse(player, formatted);
+    setVerseBarEnabled(player, true);
+    if (onCycleVerse) onCycleVerse(player, formatted);
+    player.sendMessage(`§a✦ Pinned ${blk.b === "Psalms" ? "Psalm" : "Proverbs"} ${blk.c}:${blk.r} to your action bar.`);
+    return openSettings(player, onCycleVerse);
+  }
+  return openSettings(player, onCycleVerse);
+}
+
 async function openSettings(player, onCycleVerse) {
   const on = getVerseBarEnabled(player);
+  const pinned = getPinnedVerse(player);
+  const modeLabel = pinned ? "§ePinned verse" : "§bRandom on login";
   const form = new ActionFormData()
     .title("§7Bible Settings")
     .body(
-      `§fPsalms & Proverbs Action Bar Verse: ${on ? "§aON" : "§cOFF"}\n\n` +
-      "§7When enabled, a random verse from your collected Psalms and Proverbs stays gently above your action bar each time you log in."
+      `§fPsalms & Proverbs Action Bar Verse: ${on ? "§aON" : "§cOFF"}\n` +
+      `§fMode: ${modeLabel}\n\n` +
+      "§7Choose a specific verse from your collected Psalms & Proverbs, or let a random one greet you each time you log in."
     )
     .button(on ? "§cTurn Action Bar Verse OFF" : "§aTurn Action Bar Verse ON")
+    .button("§aChoose Action Bar Verse\n§8Pin a verse or set random")
     .button("§bShow a New Random Verse")
+    .button("§6Read the Prologue")
     .button("§7← Back");
 
   const res = await form.show(player);
@@ -380,7 +462,15 @@ async function openSettings(player, onCycleVerse) {
     return openSettings(player, onCycleVerse);
   }
   if (res.selection === 1) {
-    if (onCycleVerse) onCycleVerse(player);
+    return openChooseVerse(player, onCycleVerse);
+  }
+  if (res.selection === 2) {
+    setPinnedVerse(player, null);
+    if (onCycleVerse) onCycleVerse(player, null);
+    return openSettings(player, onCycleVerse);
+  }
+  if (res.selection === 3) {
+    await openPrologue(player);
     return openSettings(player, onCycleVerse);
   }
   return openBibleHome(player, onCycleVerse);

@@ -15,6 +15,8 @@ const KEY_OT = "scripture:ot_bits";
 const KEY_NT = "scripture:nt_bits";
 const KEY_WISDOM = "scripture:wisdom_bits";
 const KEY_VERSE_BAR = "scripture:verse_bar";
+const KEY_PINNED_VERSE = "scripture:pinned_verse";
+const KEY_INTRO_SEEN = "scripture:intro_seen";
 const KEY_RETURN = "scripture:return_loc";
 const KEY_ARK_GIFT = "scripture:ark_gift";
 const KEY_TOMB_GIFT = "scripture:tomb_gift";
@@ -122,6 +124,23 @@ export function setVerseBarEnabled(player, enabled) {
   player.setDynamicProperty(KEY_VERSE_BAR, Boolean(enabled));
 }
 
+export function getPinnedVerse(player) {
+  const v = player.getDynamicProperty(KEY_PINNED_VERSE);
+  return typeof v === "string" && v.length ? v : null;
+}
+
+export function setPinnedVerse(player, verse) {
+  player.setDynamicProperty(KEY_PINNED_VERSE, verse ? String(verse) : "");
+}
+
+export function hasSeenIntro(player) {
+  return Boolean(player.getDynamicProperty(KEY_INTRO_SEEN));
+}
+
+export function markIntroSeen(player) {
+  player.setDynamicProperty(KEY_INTRO_SEEN, true);
+}
+
 export function getReturnLocation(player) {
   const raw = player.getDynamicProperty(KEY_RETURN);
   if (typeof raw !== "string" || !raw) return null;
@@ -177,18 +196,47 @@ export function pickRandomUnfoundWisdom(player) {
   return missing[Math.floor(Math.random() * missing.length)];
 }
 
-/** Format a single concise verse from a Psalms/Proverbs block for the action bar. */
-export function formatWisdomActionBarVerse(blk) {
+/** Wrap text neatly into at most 2 compact lines so it never clips on Switch 2 or iPhone. */
+function wrapTwoLines(text, maxLine = 48) {
+  const words = String(text || "").trim().split(/\s+/);
+  let l1 = "";
+  let l2 = "";
+  for (const w of words) {
+    if (!l2 && (l1 ? `${l1} ${w}` : w).length <= maxLine) {
+      l1 = l1 ? `${l1} ${w}` : w;
+    } else {
+      const next = l2 ? `${l2} ${w}` : w;
+      if (next.length <= maxLine - 3) {
+        l2 = next;
+      } else {
+        if (l2) l2 = `${l2}...`;
+        else l1 = `${l1.slice(0, maxLine - 3)}...`;
+        break;
+      }
+    }
+  }
+  return l2 ? `${l1}\n§a§o${l2}` : l1;
+}
+
+/** Format a single concise verse from a Psalms/Proverbs block for the action bar (2-line compact). */
+export function formatWisdomActionBarVerse(blk, lineIndex = -1) {
   if (!blk || !blk.t) return null;
   const lines = blk.t.split("\n").filter(Boolean);
   if (!lines.length) return null;
-  const line = lines[Math.floor(Math.random() * lines.length)].replace(/§./g, "").trim();
+  const idx = lineIndex >= 0 && lineIndex < lines.length ? lineIndex : Math.floor(Math.random() * lines.length);
+  const line = lines[idx].replace(/§./g, "").trim();
   const m = /^(\d+)\s+(.+)$/.exec(line);
   const vNum = m ? m[1] : blk.r;
-  let txt = m ? m[2] : line;
-  if (txt.length > 135) txt = `${txt.slice(0, 132).trimEnd()}...`;
+  const txt = m ? m[2] : line;
   const book = blk.b === "Psalms" ? "Psalm" : "Proverbs";
-  return `§a§o${txt} - ${book} ${blk.c}:${vNum}`;
+  return `§a§o"${wrapTwoLines(txt, 46)}"\n§7— ${book} ${blk.c}:${vNum}`;
+}
+
+/** Plain short preview snippet (for 2-line Psalm/Proverb list buttons). */
+export function wisdomPreviewText(blk, maxLen = 42) {
+  if (!blk || !blk.t) return "";
+  const first = blk.t.split("\n")[0].replace(/§./g, "").replace(/^\d+\s+/, "").trim();
+  return first.length > maxLen ? `${first.slice(0, maxLen - 3).trimEnd()}...` : first;
 }
 
 /** Pick a random unlocked Psalms or Proverbs verse for the persistent login action bar. */
