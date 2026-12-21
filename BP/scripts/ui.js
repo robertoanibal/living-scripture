@@ -40,14 +40,13 @@ function paginateText(text, limit = PAGE_CHAR_LIMIT) {
   return pages.length ? pages : [""];
 }
 
-function sanctuaryHint(foundCount, goal, label) {
-  if (foundCount >= goal) return `§a✦ ${label}: §lREVEALED§r §7(Ready to travel!)`;
+function mysteryHint(foundCount, goal) {
   const ratio = foundCount / goal;
-  if (foundCount === 0) return `§8✦ ${label}: §7Undiscovered — dig in the earth to find ancient scrolls.`;
-  if (ratio < 0.25) return `§7✦ ${label}: §fFaint markings appear on the ancient parchment...`;
-  if (ratio < 0.50) return `§e✦ ${label}: §fA distant horizon begins to take shape...`;
-  if (ratio < 0.75) return `§6✦ ${label}: §fThe sacred path grows clearer with every page...`;
-  return `§6✦ ${label}: §eThe sanctuary is nearly revealed!`;
+  if (foundCount === 0) return "§8✦ §7The parchment is blank for now...";
+  if (ratio < 0.25) return "§7✦ §fFaint markings have begun to appear on the parchment...";
+  if (ratio < 0.50) return "§e✦ §fDistant lines are slowly taking shape...";
+  if (ratio < 0.75) return "§6✦ §fA hidden path grows clearer with every page...";
+  return "§6✦ §eSomething extraordinary is nearly revealed...";
 }
 
 export async function openBibleHome(player, onCycleVerse) {
@@ -67,7 +66,7 @@ export async function openBibleHome(player, onCycleVerse) {
     .button("§6Old Testament\n§8Ancient scrolls & covenants", "textures/items/scripture_scroll")
     .button("§bNew Testament\n§8The life & teachings of Jesus", "textures/items/scripture_scroll")
     .button("§aPsalms & Proverbs\n§8Collected verses of wisdom", "textures/items/scripture_wisdom")
-    .button(inSanct ? "§aSacred Map §7(Return Home)" : "§eSacred Map\n§8The Lost Ark & Empty Tomb", "textures/items/scripture_key_scroll")
+    .button(inSanct ? "§aSacred Map §7(Return Home)" : "§eSacred Map", "textures/items/scripture_key_scroll")
     .button("§7Settings\n§8Action bar verses");
 
   const res = await form.show(player);
@@ -323,13 +322,16 @@ async function openSacredMap(player, onCycleVerse) {
   const tombReady = isTombUnlocked(player);
   const inSanct = isInSanctuary(player);
 
-  const body = [
-    "§7Two hidden sanctuaries await those who gather enough ancient scrolls:",
-    "",
-    sanctuaryHint(otCount, OT_GOAL, "Sanctuary of the Lost Ark"),
-    "",
-    sanctuaryHint(ntCount, NT_GOAL, "Garden & Empty Tomb"),
-  ].join("\n");
+  const lines = [];
+  if (arkReady) lines.push("§a✦ Sanctuary of the Lost Ark: §lREVEALED§r");
+  else lines.push(mysteryHint(otCount, OT_GOAL));
+
+  lines.push("");
+
+  if (tombReady) lines.push("§b✦ Garden & Empty Tomb: §lREVEALED§r");
+  else lines.push(mysteryHint(ntCount, NT_GOAL));
+
+  const body = lines.join("\n");
 
   const form = new ActionFormData().title("§eSacred Map").body(body);
   const actions = [];
