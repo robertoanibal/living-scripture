@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "living_scripture",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "scripture_bible": {
+      "textures": "textures/items/scripture_bible"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Living Scripture [BP]",
+    "description": "Uncover rare ancient scrolls while digging, build your own personal Bible, meet wandering historians, and unlock the Lost Ark and Empty Tomb.",
+    "uuid": "9c3f1a40-6b8e-4e72-9a14-3d8f0c2e7b01",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 0]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "9c3f1a40-6b8e-4e72-9a14-3d8f0c2e7b02",
+      "version": [1, 0, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "9c3f1a40-6b8e-4e72-9a14-3d8f0c2e7b03",
+      "entry": "scripts/main.js",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.6.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.0.0"
+    },
+    {
+      "uuid": "9c3f1a40-6b8e-4e72-9a14-3d8f0c2e7b11",
+      "version": [1, 0, 0]
+    }
+  ],
+  "metadata": {
+    "authors": ["robertoanibal"],
+    "license": "MIT",
+    "product_type": "addon"
+  }
+}

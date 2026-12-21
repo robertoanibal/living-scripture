@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Living Scripture [RP]",
+    "description": "Textures and localization for the Living Scripture add-on.",
+    "uuid": "9c3f1a40-6b8e-4e72-9a14-3d8f0c2e7b11",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "9c3f1a40-6b8e-4e72-9a14-3d8f0c2e7b12",
+      "version": [1, 0, 0]
+    }
+  ],
+  "capabilities": ["pbr"],
+  "metadata": {
+    "authors": ["robertoanibal"],
+    "license": "MIT",
+    "product_type": "addon"
+  }
+}

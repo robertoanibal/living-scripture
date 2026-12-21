@@ -1,0 +1,22 @@
+{
+  "format_version": "1.21.50",
+  "minecraft:item": {
+    "description": {
+      "identifier": "scripture:bible",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:icon": "scripture_bible",
+      "minecraft:glint": true,
+      "minecraft:display_name": {
+        "value": "§6Holy Bible"
+      },
+      "minecraft:hand_equipped": false,
+      "minecraft:allow_off_hand": false,
+      "minecraft:should_despawn": false
+    }
+  }
+}
