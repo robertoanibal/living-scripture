@@ -126,7 +126,9 @@ export function setVerseBarEnabled(player, enabled) {
 
 export function getPinnedVerse(player) {
   const v = player.getDynamicProperty(KEY_PINNED_VERSE);
-  return typeof v === "string" && v.length ? v : null;
+  if (typeof v !== "string" || !v.length) return null;
+  // Self-heal any previously pinned multi-line verse (Bedrock iOS drops \n actionbars)
+  return v.includes("\n") ? v.replace(/\s*\n+\s*/g, " ").trim() : v;
 }
 
 export function setPinnedVerse(player, verse) {
@@ -196,29 +198,11 @@ export function pickRandomUnfoundWisdom(player) {
   return missing[Math.floor(Math.random() * missing.length)];
 }
 
-/** Wrap text neatly into at most 2 compact lines so it never clips on Switch 2 or iPhone. */
-function wrapTwoLines(text, maxLine = 48) {
-  const words = String(text || "").trim().split(/\s+/);
-  let l1 = "";
-  let l2 = "";
-  for (const w of words) {
-    if (!l2 && (l1 ? `${l1} ${w}` : w).length <= maxLine) {
-      l1 = l1 ? `${l1} ${w}` : w;
-    } else {
-      const next = l2 ? `${l2} ${w}` : w;
-      if (next.length <= maxLine - 3) {
-        l2 = next;
-      } else {
-        if (l2) l2 = `${l2}...`;
-        else l1 = `${l1.slice(0, maxLine - 3)}...`;
-        break;
-      }
-    }
-  }
-  return l2 ? `${l1}\n§a§o${l2}` : l1;
-}
-
-/** Format a single concise verse from a Psalms/Proverbs block for the action bar (2-line compact). */
+/**
+ * Format a single concise verse from a Psalms/Proverbs block for the action bar.
+ * MUST be a single line (no \n) — Bedrock iOS drops or breaks multi-line action bars.
+ * Kept short (~72 chars total) so it stays centered and never clips on phone or Switch.
+ */
 export function formatWisdomActionBarVerse(blk, lineIndex = -1) {
   if (!blk || !blk.t) return null;
   const lines = blk.t.split("\n").filter(Boolean);
@@ -227,9 +211,11 @@ export function formatWisdomActionBarVerse(blk, lineIndex = -1) {
   const line = lines[idx].replace(/§./g, "").trim();
   const m = /^(\d+)\s+(.+)$/.exec(line);
   const vNum = m ? m[1] : blk.r;
-  const txt = m ? m[2] : line;
-  const book = blk.b === "Psalms" ? "Psalm" : "Proverbs";
-  return `§a§o"${wrapTwoLines(txt, 46)}"\n§7— ${book} ${blk.c}:${vNum}`;
+  let txt = m ? m[2] : line;
+  const ref = `${blk.b === "Psalms" ? "Ps" : "Prov"} ${blk.c}:${vNum}`;
+  const maxTxt = Math.max(36, 68 - ref.length);
+  if (txt.length > maxTxt) txt = `${txt.slice(0, maxTxt - 3).trimEnd()}...`;
+  return `§a§o"${txt}" §7- ${ref}`;
 }
 
 /** Plain short preview snippet (for 2-line Psalm/Proverb list buttons). */
